@@ -5,6 +5,8 @@ import { ConfigModule } from '@nestjs/config'; // dotenv
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver } from '@nestjs/apollo';
 import { AppResolver } from './app.resolver.js';
+import { ComponentsModule } from './components/components.module.js';
+import { DatabaseModule } from './database/database.module';
 
 @Module({
 	imports: [
@@ -15,6 +17,8 @@ import { AppResolver } from './app.resolver.js';
 			uploads: false,
 			autoSchemaFile: true,
 		}),
+		ComponentsModule,
+		DatabaseModule,
 	],
 	controllers: [AppController],
 	providers: [AppService, AppResolver],
