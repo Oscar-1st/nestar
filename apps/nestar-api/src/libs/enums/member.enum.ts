@@ -5,7 +5,7 @@ export enum MemberType {
 	AGENT = 'AGENT',
 	ADMIN = 'ADMIN',
 }
-registerEnumType(MemberType, { name: 'MemberType' });
+registerEnumType(MemberType, { name: 'MemberType' });// allows the enum to be used in GraphQL schema definitions
 
 export enum MemberStatus {
 	ACTIVE = 'ACTIVE',

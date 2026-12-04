@@ -1,15 +1,24 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-
+import { Member } from '../../libs/dto/member/member.js';
+import { MemberInput } from '../../libs/dto/member/member.input.js';
 
 @Injectable()
 export class MemberService {
+	constructor(@InjectModel('Member') private readonly memberModel: Model<Member>) {}
 
-  constructor(@InjectModel('Member') private readonly memberModel: Model<null>){}
+	public async singup(input: MemberInput): Promise<Member> {
+		//TODO Bcrypt
 
-	public async singup(): Promise<string> {
-		return 'signup executed';
+		try {
+			const result = await this.memberModel.create(input);
+			//TODO Authentication via TOKEN
+			return result;
+		} catch (err) {
+			console.log('Error, Service.model:', err);
+			throw new BadRequestException(err);
+		}
 	}
 
 	public async login(): Promise<string> {
