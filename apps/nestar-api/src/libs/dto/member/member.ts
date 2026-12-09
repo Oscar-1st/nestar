@@ -17,24 +17,24 @@ export class Member {
 	memberAuthType: MemberAuthType;
 
 	@Field(() => String)
-	memberPhone: String;
+	memberPhone: string;
 
 	@Field(() => String)
-	memberNick: String;
+	memberNick: string;
 
-	memberPassword?: String;
+	memberPassword?: string;
 
 	@Field(() => String, { nullable: true })
-	memberFullName?: String;
+	memberFullName?: string;
 
 	@Field(() => String)
-	memberImage: String;
+	memberImage: string;
 
 	@Field(() => String, { nullable: true })
-	memberAddress?: String;
+	memberAddress?: string;
 
 	@Field(() => String, { nullable: true })
-	memberDesc?: String;
+	memberDesc?: string;
 
 	@Field(() => Int)
 	memberProperties: number;

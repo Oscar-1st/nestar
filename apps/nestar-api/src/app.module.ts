@@ -25,7 +25,7 @@ import { T } from './libs/types/commons.js';
 					message:
 						error?.extensions?.exception?.response?.message || error?.extensions?.response?.message || error?.message,
 				};
-				console.log('GRAPHQL GLOBASL ERROR', graphQLFormattedError);
+				console.log('GRAPHQL GLOBAL ERROR', graphQLFormattedError);
 				return graphQLFormattedError;
 			},
 		}),
