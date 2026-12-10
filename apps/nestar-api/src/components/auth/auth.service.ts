@@ -31,7 +31,7 @@ export class AuthService {
 		return await this.jwtService.signAsync(payload);
 	}
 
-	public async verifyAuth(token: string): Promise<Member> {
+	public async verifyToken(token: string): Promise<Member> {
 		return await this.jwtService.verifyAsync(token);
 	}
 }

@@ -19,7 +19,6 @@ import { T } from './libs/types/commons.js';
 			autoSchemaFile: true,
 			formatError: (error: T) => {
 				// catch errors in graphql
-				console.log('error:', error);
 				const graphQLFormattedError = {
 					code: error?.extensions.code,
 					message:
