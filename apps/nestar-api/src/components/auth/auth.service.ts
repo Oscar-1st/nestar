@@ -19,14 +19,9 @@ export class AuthService {
 
 	public async createToken(member: Member): Promise<string> {
 		const payload: T = {};
-		const memberData = member as unknown as Record<string, unknown>;
-		const source = (memberData['_doc'] as Record<string, unknown> | undefined) ?? memberData;
-
-		Object.keys(source).forEach((key) => {
-			payload[key] = source[key];
+		Object.keys(member['_doc'] ? member['_doc'] : member).map((ele) => {
+			payload[`${ele}`] = member[`${ele}`];
 		});
-		delete payload.memberPassword;
-		console.log('payload:', payload);
 
 		return await this.jwtService.signAsync(payload);
 	}

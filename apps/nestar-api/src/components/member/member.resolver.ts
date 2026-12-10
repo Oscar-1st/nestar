@@ -7,6 +7,9 @@ import { AuthGuard } from '../auth/guards/auth.guard.js';
 import { AuthMember } from '../auth/decorators/authMember.decorator.js';
 import { DEFAULT_FACTORY_CLASS_METHOD_KEY } from '@nestjs/common/module-utils/constants.js';
 import type { ObjectId } from 'mongoose';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { MemberType } from '../../libs/enums/member.enum.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 
 @Resolver()
 export class MemberResolver {
@@ -38,6 +41,14 @@ export class MemberResolver {
 		return `hi ${memberNick}`;
 	}
 
+	@Roles(MemberType.AGENT)
+	@UseGuards(RolesGuard)
+	@Query(() => String)
+	public async checkAuthRoles(@AuthMember() authMember: Member): Promise<string> {
+		console.log('query checkAuthRoles');
+		return `hi ${authMember.memberNick}`;
+	}
+
 	@Query(() => String)
 	public async getMember(): Promise<string> {
 		console.log('Query getMember');
@@ -46,10 +57,11 @@ export class MemberResolver {
 
 	/* ADMIN */
 
-	// Authorization: Admin
+	@Roles(MemberType.ADMIN)
+	@UseGuards(RolesGuard)
 	@Mutation(() => String)
 	public async getAllMembersByAdmin(): Promise<string> {
-		return '';
+		return this.memberService.getAllMembersByAdmin();
 	}
 
 	// Authorization: Admin
