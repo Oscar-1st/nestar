@@ -7,7 +7,7 @@ import { MemberStatus, MemberType } from '../../libs/enums/member.enum.js';
 import { Direction, Message } from '../../libs/enums/common.enum.js';
 import { AuthService } from '../auth/auth.service.js';
 import { MemberUpdate } from '../../libs/dto/member/member.update.js';
-import { T } from '../../libs/types/commons.js';
+import { StatisticModifier, T } from '../../libs/types/commons.js';
 import { ViewService } from '../view/view.service.js';
 import { ViewInput } from '../../libs/dto/view/view.input.js';
 import { ViewGroup } from '../../libs/enums/view.enum.js';
@@ -70,7 +70,7 @@ export class MemberService {
 		result.accessToken = await this.authService.createToken(result);
 		return result;
 	}
-s
+	s;
 	public async getMember(memberId: ObjectId, targetId: ObjectId): Promise<Member> {
 		const search: T = {
 			_id: targetId,
@@ -144,10 +144,17 @@ s
 	}
 
 	public async updateMemberByAdmin(input: MemberUpdate): Promise<Member> {
+		console.log();
 		const result: Member | null = await this.memberModel
 			.findOneAndUpdate({ _id: input._id }, input, { new: true })
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 		return result;
+	}
+
+	public async memberStatusEditor(input: StatisticModifier): Promise<Member | null> {
+		console.log('executed');
+		const { _id, targetKey, modifier } = input;
+		return await this.memberModel.findOneAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true }).exec();
 	}
 }
