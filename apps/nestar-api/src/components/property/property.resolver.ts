@@ -1,7 +1,7 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { PropertyService } from './property.service.js';
 import { Properties, Property } from '../../libs/dto/property/property.js';
-import { PorpertiesInquiry, PropertyInput } from '../../libs/dto/property/property.input.js';
+import { AgentPorpertiesInquiry, PorpertiesInquiry, PropertyInput } from '../../libs/dto/property/property.input.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { MemberType } from '../../libs/enums/member.enum.js';
 import { UseGuards } from '@nestjs/common';
@@ -63,5 +63,16 @@ export class PropertyResolver {
 		console.log('Query getProperties');
 
 		return await this.propertyService.getProperties(memberId, input);
+	}
+
+	@Roles(MemberType.AGENT)
+	@UseGuards(RolesGuard)
+	@Query((returns) => Properties )
+	public async getAgentProperties(
+		@Args('input') input: AgentPorpertiesInquiry,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Properties> {
+		console.log('Query getAgentProperties');
+		return await this.propertyService.getAgentProperties(memberId, input);
 	}
 }

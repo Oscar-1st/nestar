@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, InternalServerErrorException } from '@
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
 import { Properties, Property } from '../../libs/dto/property/property.js';
-import { PorpertiesInquiry, PropertyInput } from '../../libs/dto/property/property.input.js';
+import { AgentPorpertiesInquiry, PorpertiesInquiry, PropertyInput } from '../../libs/dto/property/property.input.js';
 import { Direction, Message } from '../../libs/enums/common.enum.js';
 import { MemberService } from '../member/member.service.js';
 import { StatisticModifier, T } from '../../libs/types/commons.js';
@@ -63,11 +63,7 @@ export class PropertyService {
 		const search: T = {
 			_id: input._id,
 			memberId: memberId,
-			propertyStatus:{$in: [
-        PropertyStatus.SOLD,
-        PropertyStatus.ACTIVE
-      ]
-}  
+			propertyStatus: { $in: [PropertyStatus.SOLD, PropertyStatus.ACTIVE] },
 		};
 
 		if (propertyStatus === PropertyStatus.SOLD) input.soldAt = moment().toDate();
@@ -145,5 +141,38 @@ export class PropertyService {
 				return { [ele]: true };
 			});
 		}
+	}
+
+	public async getAgentProperties(memberId: ObjectId, input: AgentPorpertiesInquiry): Promise<Properties> {
+		const { propertyStatus } = input.search;
+		if (propertyStatus === PropertyStatus.DELETE) throw new InternalServerErrorException(Message.NOT_ALLOWED_REQUEST);
+
+		const match: T = {
+			memberId: shapeIntoMongoObjectId(memberId),
+			propertyStatus: propertyStatus ?? { $ne: PropertyStatus.DELETE },
+		};
+		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
+
+		const result = await this.propertyModel
+			.aggregate([
+				{ $match: match },
+				{ $sort: sort },
+				{
+					$facet: {
+						list: [
+							{ $skip: (input.page - 1) * input.limit },
+							{ $limit: input.limit },
+							// meLiked
+							lookupMember,
+							{ $unwind: '$memberData' },
+						],
+						metaCounter: [{ $count: 'total' }],
+					},
+				},
+			])
+			.exec();
+		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		return result[0];
 	}
 }
