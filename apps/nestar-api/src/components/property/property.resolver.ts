@@ -1,7 +1,7 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { PropertyService } from './property.service.js';
 import { Properties, Property } from '../../libs/dto/property/property.js';
-import { AgentPorpertiesInquiry, PorpertiesInquiry, PropertyInput } from '../../libs/dto/property/property.input.js';
+import { AllPorpertiesInquiry, AgentPorpertiesInquiry, PorpertiesInquiry, PropertyInput } from '../../libs/dto/property/property.input.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { MemberType } from '../../libs/enums/member.enum.js';
 import { UseGuards } from '@nestjs/common';
@@ -41,10 +41,10 @@ export class PropertyResolver {
 		return await this.propertyService.getProperty(memberId, propertyId);
 	}
 
-  @Roles(MemberType.AGENT)
+	@Roles(MemberType.AGENT)
 	@UseGuards(RolesGuard)
 	@Mutation(() => Property)
-	public async updatePorperty( 
+	public async updatePorperty(
 		@Args('input') input: PropertyUpdateInput,
 		@AuthMember('_id') memberId: ObjectId,
 	): Promise<Property> {
@@ -55,7 +55,7 @@ export class PropertyResolver {
 	}
 
 	@UseGuards(WithoutGuard)
-	@Query((returns) => Properties )
+	@Query((returns) => Properties)
 	public async getProperties(
 		@Args('input') input: PorpertiesInquiry,
 		@AuthMember('_id') memberId: ObjectId,
@@ -67,12 +67,24 @@ export class PropertyResolver {
 
 	@Roles(MemberType.AGENT)
 	@UseGuards(RolesGuard)
-	@Query((returns) => Properties )
+	@Query((returns) => Properties)
 	public async getAgentProperties(
 		@Args('input') input: AgentPorpertiesInquiry,
 		@AuthMember('_id') memberId: ObjectId,
 	): Promise<Properties> {
 		console.log('Query getAgentProperties');
 		return await this.propertyService.getAgentProperties(memberId, input);
+	}
+
+	/*ADMIN*/
+	@Roles(MemberType.ADMIN)
+	@UseGuards(RolesGuard)
+	@Query((returns) => Properties)
+	public async getAllPropertiesByAdmin(
+		@Args('input') input: AllPorpertiesInquiry,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Properties> {
+		console.log('Query getAllPropertiesByAdmin');
+		return await this.propertyService.getAllPropertiesByAdmin(memberId, input);
 	}
 }
