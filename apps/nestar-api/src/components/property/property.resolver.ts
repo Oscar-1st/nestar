@@ -1,7 +1,12 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { PropertyService } from './property.service.js';
 import { Properties, Property } from '../../libs/dto/property/property.js';
-import { AllPorpertiesInquiry, AgentPorpertiesInquiry, PorpertiesInquiry, PropertyInput } from '../../libs/dto/property/property.input.js';
+import {
+	AllPorpertiesInquiry,
+	AgentPorpertiesInquiry,
+	PorpertiesInquiry,
+	PropertyInput,
+} from '../../libs/dto/property/property.input.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { MemberType } from '../../libs/enums/member.enum.js';
 import { UseGuards } from '@nestjs/common';
@@ -86,5 +91,25 @@ export class PropertyResolver {
 	): Promise<Properties> {
 		console.log('Query getAllPropertiesByAdmin');
 		return await this.propertyService.getAllPropertiesByAdmin(memberId, input);
+	}
+
+	@Roles(MemberType.ADMIN)
+	@UseGuards(RolesGuard)
+	@Mutation(() => Property)
+	public async updatePropertyByAdmin(@Args('input') input: PropertyUpdateInput): Promise<Property> {
+		console.log('Mutation updatePorpertyByAdmin');
+		input._id = shapeIntoMongoObjectId(input._id);
+
+		return await this.propertyService.updatePropertyByAdmin(input);
+	}
+
+	@Roles(MemberType.ADMIN)
+	@UseGuards(RolesGuard)
+	@Mutation(() => Property)
+	public async removePropertyByAdmin(@Args('propertyId') input: string): Promise<Property> {
+		console.log('Mutation removePropertyByAdmin');
+		const propertyId = shapeIntoMongoObjectId(input);
+
+		return await this.propertyService.removePropertyByAdmin(propertyId);
 	}
 }
