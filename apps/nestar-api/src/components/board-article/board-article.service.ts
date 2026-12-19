@@ -5,7 +5,11 @@ import { ViewService } from '../view/view.service.js';
 import { Model, ObjectId } from 'mongoose';
 import { BoardArticle, BoardArticles } from '../../libs/dto/board-article/board-article.js';
 import { AuthService } from '../auth/auth.service.js';
-import { BoardArticleInput, BoardArticlesInquiry } from '../../libs/dto/board-article/board-article.input.js';
+import {
+	AllBoardArticlesInquiry,
+	BoardArticleInput,
+	BoardArticlesInquiry,
+} from '../../libs/dto/board-article/board-article.input.js';
 import { Direction, Message } from '../../libs/enums/common.enum.js';
 import { ViewGroup } from '../../libs/enums/view.enum.js';
 import { StatisticModifier, T } from '../../libs/types/commons.js';
@@ -63,13 +67,6 @@ export class BoardArticleService {
 		return targetBoardArticle;
 	}
 
-	public async boardArticleStatsEditor(input: StatisticModifier): Promise<BoardArticle | null> {
-		const { _id, targetKey, modifier } = input;
-		return await this.boardArticleModel
-			.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true })
-			.exec();
-	}
-
 	public async updateBoardArticle(memberId: ObjectId, input: BoardArticleUpdate): Promise<BoardArticle> {
 		const { articleStatus } = input;
 		const search: T = {
@@ -100,7 +97,7 @@ export class BoardArticleService {
 		if (input.search.memberId) {
 			match;
 		}
-    console.log('match:', match)
+		console.log('match:', match);
 
 		const result = await this.boardArticleModel
 			.aggregate([
@@ -124,4 +121,70 @@ export class BoardArticleService {
 
 		return result[0];
 	}
+
+	/*ADMIN*/
+	public async getBoardArticlesByAdmin(memberId: ObjectId, input: AllBoardArticlesInquiry): Promise<BoardArticles> {
+		const { articleCategory, articleStatus } = input.search;
+		const match: T = {};
+		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
+
+		if (articleCategory) match.articleCategory = articleCategory;
+		if (articleStatus) match.articleStatus = articleStatus;
+
+		const result = await this.boardArticleModel
+			.aggregate([
+				{ $match: match },
+				{ $sort: sort },
+				{
+					$facet: {
+						list: [
+							{ $skip: (input.page - 1) * input.limit },
+							{ $limit: input.limit },
+							// meLiked
+							lookupMember,
+							{ $unwind: '$memberData' },
+						],
+						metaCounter: [{ $count: 'total' }],
+					},
+				},
+			])
+			.exec();
+		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		return result[0];
+	}
+
+	public async updateBoardArticleByAdmin(input: BoardArticleUpdate): Promise<BoardArticle> {
+		const { articleStatus } = input;
+		const search: T = {
+			_id: input._id,
+			articleStatus: BoardArticleStatus.ACTIVE,
+		};
+		const result = await this.boardArticleModel.findByIdAndUpdate(search, input, { new: true }).lean().exec();
+		if (!result) throw new InternalServerErrorException(Message.UPLOAD_FAILED);
+
+		if (articleStatus === BoardArticleStatus.DELETE) {
+			await this.memberService.memberStatusEditor({
+				_id: result.memberId,
+				targetKey: 'memberArticles',
+				modifier: -1,
+			});
+		}
+		return result;
+	}
+
+	public async boardArticleStatsEditor(input: StatisticModifier): Promise<BoardArticle | null> {
+		const { _id, targetKey, modifier } = input;
+		return await this.boardArticleModel
+			.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true })
+			.exec();
+	}
+
+  public async removeBoardArticleByAdmin(articleID: ObjectId): Promise<BoardArticle> {
+      const search: T = { _id: articleID, articleStatus: BoardArticleStatus.DELETE };
+      const result = await this.boardArticleModel.findOneAndDelete(search).exec();
+      if (!result) throw new InternalServerErrorException(Message.REMOVE_FAILED);
+  
+      return result;
+    }
 }
