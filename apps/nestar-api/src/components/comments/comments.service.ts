@@ -24,9 +24,9 @@ export class CommentService {
 	public async createComment(memberId: ObjectId, input: CommentInput): Promise<Comment> {
 		input.memberId = memberId;
 
-		let result = null;
+		let result: Comment | null = null;
 		try {
-			const result = await this.commentModel.create(input);
+			 result = await this.commentModel.create(input);
 		} catch (err) {
 			console.log('Error, Service.model:', err instanceof Error ? err.message : err);
 			throw new BadRequestException(Message.CREATE_FAILED);
