@@ -16,6 +16,9 @@ import { StatisticModifier, T } from '../../libs/types/commons.js';
 import { BoardArticleStatus } from '../../libs/enums/board-article.enum.js';
 import { BoardArticleUpdate } from '../../libs/dto/board-article/board-article.update.js';
 import { lookupMember } from '../../libs/config.js';
+import { LikeInput } from '../../libs/dto/like/like.input.js';
+import { LikeGroup } from '../../libs/enums/like.enum.js';
+import { LikeService } from '../like/like.service.js';
 
 @Injectable()
 export class BoardArticleService {
@@ -24,6 +27,7 @@ export class BoardArticleService {
 		private memberService: MemberService,
 		private readonly viewService: ViewService,
 		private readonly authService: AuthService,
+		private readonly likeService: LikeService,
 	) {}
 
 	public async createBoardArticle(memberId: ObjectId, input: BoardArticleInput): Promise<BoardArticle> {
@@ -122,6 +126,29 @@ export class BoardArticleService {
 		return result[0];
 	}
 
+	public async likeTargetArticle(memberId: ObjectId, likeRefId: ObjectId): Promise<BoardArticle> {
+		const target: BoardArticle | null = await this.boardArticleModel
+			.findOne({ _id: likeRefId, articleStatus: BoardArticleStatus.ACTIVE })
+			.exec();
+		if (!target) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		const input: LikeInput = {
+			memberId: memberId,
+			likeRefId: likeRefId,
+			likeGroup: LikeGroup.ARTICLE,
+		};
+
+		//Like Toggle
+		const modifier: number = await this.likeService.likeToggle(input);
+		const result = await this.boardArticleStatsEditor({
+			_id: likeRefId,
+			targetKey: 'articleLikes',
+			modifier: modifier,
+		});
+		if (!result) throw new InternalServerErrorException(Message.SOMETHING_WENT_WRONG);
+		return result;
+	}
+
 	/*ADMIN*/
 	public async getBoardArticlesByAdmin(memberId: ObjectId, input: AllBoardArticlesInquiry): Promise<BoardArticles> {
 		const { articleCategory, articleStatus } = input.search;
@@ -180,11 +207,11 @@ export class BoardArticleService {
 			.exec();
 	}
 
-  public async removeBoardArticleByAdmin(articleID: ObjectId): Promise<BoardArticle> {
-      const search: T = { _id: articleID, articleStatus: BoardArticleStatus.DELETE };
-      const result = await this.boardArticleModel.findOneAndDelete(search).exec();
-      if (!result) throw new InternalServerErrorException(Message.REMOVE_FAILED);
-  
-      return result;
-    }
+	public async removeBoardArticleByAdmin(articleID: ObjectId): Promise<BoardArticle> {
+		const search: T = { _id: articleID, articleStatus: BoardArticleStatus.DELETE };
+		const result = await this.boardArticleModel.findOneAndDelete(search).exec();
+		if (!result) throw new InternalServerErrorException(Message.REMOVE_FAILED);
+
+		return result;
+	}
 }
