@@ -11,6 +11,10 @@ import { StatisticModifier, T } from '../../libs/types/commons.js';
 import { ViewService } from '../view/view.service.js';
 import { ViewInput } from '../../libs/dto/view/view.input.js';
 import { ViewGroup } from '../../libs/enums/view.enum.js';
+import { LikeInput } from '../../libs/dto/like/like.input.js';
+import { Like } from '../../libs/dto/like/like.js';
+import { LikeGroup } from '../../libs/enums/like.enum.js';
+import { LikeService } from '../like/like.service.js';
 
 @Injectable()
 export class MemberService {
@@ -18,6 +22,7 @@ export class MemberService {
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
 		private readonly authService: AuthService,
 		private readonly viewService: ViewService,
+			private readonly likeService: LikeService,
 	) {}
 
 	public async singup(input: MemberInput): Promise<Member> {
@@ -70,7 +75,7 @@ export class MemberService {
 		result.accessToken = await this.authService.createToken(result);
 		return result;
 	}
-	s;
+
 	public async getMember(memberId: ObjectId, targetId: ObjectId): Promise<Member> {
 		const search: T = {
 			_id: targetId,
@@ -116,6 +121,25 @@ export class MemberService {
 		]);
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 		return result[0];
+	}
+
+	public async likeTargetMember(memberId: ObjectId, likeRefId: ObjectId): Promise<Member> {
+		const target: Member | null = await this.memberModel
+			.findOne({ _id: likeRefId, memberStatus: MemberStatus.ACTIVE })
+			.exec();
+		if (!target) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		const input: LikeInput = {
+			memberId: memberId,
+			likeRefId: likeRefId,
+			likeGroup: LikeGroup.MEMBER,
+		};
+
+		//Like Toggle
+		const modifier: number = await this.likeService.likeToggle(input);
+		const result = await this.memberStatusEditor({ _id: likeRefId, targetKey: 'memberLikes', modifier: modifier });
+		if (!result) throw new InternalServerErrorException(Message.SOMETHING_WENT_WRONG);
+		return result;
 	}
 
 	/* ADMIN */
