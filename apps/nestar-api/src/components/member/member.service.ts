@@ -1,7 +1,8 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
-import { Member, Members } from '../../libs/dto/member/member.js';
+import { MeFollowed, Member, Members } from '../../libs/dto/member/member.js';
+import { Follower } from '../../libs/dto/follow/follow.js';
 import { AgentsInquery, LoginInput, MemberInput, MembersInquery } from '../../libs/dto/member/member.input.js';
 import { MemberStatus, MemberType } from '../../libs/enums/member.enum.js';
 import { Direction, Message } from '../../libs/enums/common.enum.js';
@@ -20,6 +21,7 @@ import { LikeService } from '../like/like.service.js';
 export class MemberService {
 	constructor(
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
+		@InjectModel('Follow') private readonly followModel: Model<Follower>,
 		private readonly authService: AuthService,
 		private readonly viewService: ViewService,
 			private readonly likeService: LikeService,
@@ -76,7 +78,7 @@ export class MemberService {
 		return result;
 	}
 
-	public async getMember(memberId: ObjectId, targetId: ObjectId): Promise<Member> {
+	public async getMember(memberId: ObjectId | null, targetId: ObjectId): Promise<Member> {
 		const search: T = {
 			_id: targetId,
 			memberStatus: {
@@ -98,9 +100,21 @@ export class MemberService {
 			const likeInput = { memberId: memberId, likeRefId: targetId, likeGroup: LikeGroup.MEMBER}
 			targetMember.meLiked = await this.likeService.checkLikeExistence(likeInput)
 			//meFollowed
+			targetMember.meFollowed = await this.checkSubscription(memberId, targetId);
 		}
 
 		return targetMember;
+	}
+
+	private async checkSubscription(followerId: ObjectId, followingId: ObjectId): Promise<MeFollowed[]> {
+		const result = await this.followModel.findOne({ followingId: followingId, followerId: followerId }).exec();
+		return result ? [{ followerId: followerId, followingId: followingId, myFollowing: true }] : [];
+	}
+
+	public async getActiveMember(targetId: ObjectId): Promise<Member> {
+		const result = await this.memberModel.findOne({ _id: targetId, memberStatus: MemberStatus.ACTIVE }).lean<Member>().exec();
+		if (!result) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+		return result;
 	}
 
 	public async getAgents(memberId: ObjectId, input: AgentsInquery): Promise<Members> {
@@ -151,7 +165,7 @@ export class MemberService {
 		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
 
 		if (memberStatus) match.memberStatus = memberStatus;
-		if (memberType) match.MemberType = memberType;
+		if (memberType) match.memberType = memberType;
 		if (text) match.memberNick = { $regex: new RegExp(text, 'i') };
 		console.log('match:', match);
 

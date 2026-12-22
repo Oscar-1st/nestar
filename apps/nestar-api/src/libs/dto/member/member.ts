@@ -4,6 +4,18 @@ import { MemberAuthType, MemberStatus, MemberType } from '../../enums/member.enu
 import { MeLiked } from '../like/like.js';
 
 @ObjectType()
+export class MeFollowed {
+	@Field(() => String)
+	followingId: ObjectId;
+
+	@Field(() => String)
+	followerId: ObjectId;
+
+	@Field(() => Boolean)
+	myFollowing: boolean;
+}
+
+@ObjectType()
 export class Member {
 	@Field(() => String)
 	_id: ObjectId;
@@ -85,6 +97,9 @@ export class Member {
 	/* from aggregation */
 	@Field(() => [MeLiked], { nullable: true })
 	meLiked?: MeLiked[];
+
+	@Field(() => [MeFollowed], { nullable: true })
+	meFollowed?: MeFollowed[];
 }
 
 @ObjectType()
