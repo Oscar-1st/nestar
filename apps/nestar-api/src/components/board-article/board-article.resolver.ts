@@ -34,7 +34,7 @@ export class BoardArticleResolver {
 	@UseGuards(WithoutGuard)
 	@Query(() => BoardArticle)
 	public async getBoardArticle(
-		@Args('input') input: String,
+		@Args('articleId') input: String,
 		@AuthMember('_id') memberId: ObjectId,
 	): Promise<BoardArticle> {
 		console.log(' Query: getBoardArticle ');

@@ -48,11 +48,11 @@ export class BoardArticleService {
 
 	public async getBoardArticle(memberId: ObjectId, articleId: ObjectId): Promise<BoardArticle> {
 		const search: T = {
-			_id: memberId,
+			_id: articleId,
 			articleStatus: BoardArticleStatus.ACTIVE,
 		};
 
-		const targetBoardArticle = await this.boardArticleModel.findOne(search).lean().exec();
+		const targetBoardArticle = await this.boardArticleModel.findOne(search).lean<BoardArticle>().exec();
 		if (!targetBoardArticle) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		if (memberId) {
@@ -62,12 +62,16 @@ export class BoardArticleService {
 				await this.boardArticleStatsEditor({ _id: articleId, targetKey: 'articleViews', modifier: 1 });
 				targetBoardArticle.articleViews++;
 			}
+
+			const likeInput = { memberId: memberId, likeRefId: articleId, likeGroup: LikeGroup.ARTICLE };
+			targetBoardArticle.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
 
 		targetBoardArticle.memberData = (await this.memberService.getMember(
 			memberId,
 			targetBoardArticle.memberId,
 		)) as unknown as typeof targetBoardArticle.memberData;
+
 		return targetBoardArticle;
 	}
 
