@@ -16,6 +16,7 @@ import { LikeInput } from '../../libs/dto/like/like.input.js';
 import { Like } from '../../libs/dto/like/like.js';
 import { LikeGroup } from '../../libs/enums/like.enum.js';
 import { LikeService } from '../like/like.service.js';
+import { lookupAuthMemberLiked } from '../../libs/config.js';
 
 @Injectable()
 export class MemberService {
@@ -24,7 +25,7 @@ export class MemberService {
 		@InjectModel('Follow') private readonly followModel: Model<Follower | Follower>,
 		private readonly authService: AuthService,
 		private readonly viewService: ViewService,
-			private readonly likeService: LikeService,
+		private readonly likeService: LikeService,
 	) {}
 
 	public async singup(input: MemberInput): Promise<Member> {
@@ -97,8 +98,8 @@ export class MemberService {
 			}
 
 			//miLiked
-			const likeInput = { memberId: memberId, likeRefId: targetId, likeGroup: LikeGroup.MEMBER}
-			targetMember.meLiked = await this.likeService.checkLikeExistence(likeInput)
+			const likeInput = { memberId: memberId, likeRefId: targetId, likeGroup: LikeGroup.MEMBER };
+			targetMember.meLiked = await this.likeService.checkLikeExistence(likeInput);
 			//meFollowed
 			targetMember.meFollowed = await this.checkSubscription(memberId, targetId);
 		}
@@ -112,7 +113,10 @@ export class MemberService {
 	}
 
 	public async getActiveMember(targetId: ObjectId): Promise<Member> {
-		const result = await this.memberModel.findOne({ _id: targetId, memberStatus: MemberStatus.ACTIVE }).lean<Member>().exec();
+		const result = await this.memberModel
+			.findOne({ _id: targetId, memberStatus: MemberStatus.ACTIVE })
+			.lean<Member>()
+			.exec();
 		if (!result) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 		return result;
 	}
@@ -130,7 +134,7 @@ export class MemberService {
 			{ $sort: sort },
 			{
 				$facet: {
-					list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
+					list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }, lookupAuthMemberLiked(memberId)],
 					metaCounter: [{ $count: 'total' }],
 				},
 			},
