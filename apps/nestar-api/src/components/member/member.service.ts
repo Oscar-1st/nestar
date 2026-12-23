@@ -21,7 +21,7 @@ import { LikeService } from '../like/like.service.js';
 export class MemberService {
 	constructor(
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
-		@InjectModel('Follow') private readonly followModel: Model<Follower>,
+		@InjectModel('Follow') private readonly followModel: Model<Follower | Follower>,
 		private readonly authService: AuthService,
 		private readonly viewService: ViewService,
 			private readonly likeService: LikeService,

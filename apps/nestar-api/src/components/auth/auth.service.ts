@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { Member } from '../../libs/dto/member/member.js';
 import { T } from '../../libs/types/commons.js';
 import { JwtService } from '@nestjs/jwt';
+import { shapeIntoMongoObjectId } from '../../libs/config.js';
 
 @Injectable()
 export class AuthService {
@@ -27,6 +28,8 @@ export class AuthService {
 	}
 
 	public async verifyToken(token: string): Promise<Member> {
-		return await this.jwtService.verifyAsync(token);
+		const member = await this.jwtService.verifyAsync(token);
+		member._id = shapeIntoMongoObjectId(member._id)
+		return member
 	}
 }
