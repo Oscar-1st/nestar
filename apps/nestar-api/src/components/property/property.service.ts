@@ -5,6 +5,7 @@ import { Properties, Property } from '../../libs/dto/property/property.js';
 import {
 	AgentPorpertiesInquiry,
 	AllPorpertiesInquiry,
+	OrdinaryInquiry,
 	PorpertiesInquiry,
 	PropertyInput,
 } from '../../libs/dto/property/property.input.js';
@@ -159,6 +160,10 @@ export class PropertyService {
 				return { [ele]: true };
 			});
 		}
+	}
+
+	public async getFavorites(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
+		return await this.likeService.getFavoriteProperties(memberId, input);
 	}
 
 	public async getAgentProperties(memberId: ObjectId, input: AgentPorpertiesInquiry): Promise<Properties> {
