@@ -205,7 +205,7 @@ class ALPISearch {
 
 		@IsOptional()
 	@Field(() => [PropertyLocation], { nullable: true })
-	propertyLocationList?: PropertyLocation[];
+	propertyLocation?: PropertyLocation[];
 }
 
 @InputType()

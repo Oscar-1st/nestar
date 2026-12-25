@@ -8,6 +8,7 @@ import { AppResolver } from './app.resolver.js';
 import { ComponentsModule } from './components/components.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { T } from './libs/types/commons.js';
+import { SocketModule } from './socket/socket.module.js';
 
 @Module({
 	imports: [
@@ -30,6 +31,7 @@ import { T } from './libs/types/commons.js';
 		}),
 		ComponentsModule,
 		DatabaseModule,
+		SocketModule,
 	],
 	controllers: [AppController],
 	providers: [AppService, AppResolver],

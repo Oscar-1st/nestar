@@ -224,12 +224,12 @@ export class PropertyService {
 
 	/*ADMIN*/
 	public async getAllPropertiesByAdmin(memberId: ObjectId, input: AllPorpertiesInquiry): Promise<Properties> {
-		const { propertyStatus, propertyLocationList } = input.search;
+		const { propertyStatus, propertyLocation } = input.search;
 		const match: T = {};
 		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
 
 		if (propertyStatus) match.propertyStatus = propertyStatus;
-		else if (propertyLocationList) match.propertyLocationList = { $in: propertyLocationList };
+		else if (propertyLocation) match.propertyLocation = { $in: propertyLocation };
 
 		const result = await this.propertyModel
 			.aggregate([
